@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pomodoro">
+<title>Pomodoro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0E1420;--card:#131C2B;--field:#151D2C;--line:#253045;--ink:#F4F6FA;--mute:#A3ADBF;--dim:#8B95A7;--work:#FF7A59;--rest:#2DD4BF;--acc:var(--work)}
+body.rest{--acc:var(--rest)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.num{font-family:'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(4vw,16px) 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;padding-top:32px}}
+.top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.top h1{margin:0;font:700 22px/1.1 'Space Grotesk',sans-serif}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);display:inline-flex;align-items:center;justify-content:center}
+.card{background:var(--card);border:1px solid #22304A;border-radius:20px;padding:18px}
+.lab{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<style>
+.timer{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px}
+.phase{font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.ring{position:relative;width:min(78vw,300px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time{font-size:clamp(52px,17vw,76px);font-weight:700;line-height:1}
+.sub{font-size:14px;color:var(--mute);margin-top:6px}
+.dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots i.d{background:var(--work)}.dots i.c{background:transparent;border:2px solid var(--acc)}
+.ctrl{display:flex;gap:14px;align-items:center}
+.play{width:76px;height:76px;border-radius:50%;border:0;background:var(--acc);color:#141010;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+.play:active{transform:scale(.96)}
+.sm{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--field);display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.black{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:#0A0F18;color:var(--ink);font-weight:600;display:flex;gap:10px;align-items:center;justify-content:center}
+</style>
+<main class="wrap">
+  <header class="top">
+    <h1>Pomodoro</h1>
+    <button class="ib" id="setBtn" aria-label="Cài đặt thời gian" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+    </button>
+  </header>
+
+  <section class="card timer" aria-label="Đồng hồ">
+    <span class="phase" id="phase">Tập trung</span>
+    <div class="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#1C2638" stroke-width="7"/><circle id="arc" cx="60" cy="60" r="54" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg>
+      <div class="t"><div class="time num" id="time" role="timer" aria-live="off">25:00</div><div class="sub" id="sub">Pomodoro 1 / 4</div></div>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="ctrl">
+      <button class="sm" id="reset" aria-label="Đặt lại"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      <button class="play" id="play" aria-label="Bắt đầu"><svg id="pIcon" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="sm" id="skip" aria-label="Bỏ qua giai đoạn này"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l10 7-10 7z"/><path d="M19 5v14"/></svg></button>
+    </div>
+    <button class="black" id="blackBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Chế độ tắt màn hình</button>
+  </section>
+
+<style>
+.col{display:flex;flex-direction:column;gap:16px}
+.set{display:none}.set.open{display:block}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.st:last-child{border-bottom:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:20px;font-weight:600}
+.step input{width:64px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-align:center;font-size:18px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sw{width:58px;height:34px;border-radius:999px;border:0;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{transform:translateX(24px)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.chips button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--mute);font-weight:600;font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,var(--field))}
+.vol{display:flex;align-items:center;gap:12px;margin-top:14px}
+.vol input{flex:1;accent-color:var(--acc);height:44px}
+.note{font-size:13px;color:var(--dim);margin:10px 0 0}
+</style>
+  <div class="col">
+    <section class="card set" id="set" aria-label="Cài đặt thời gian">
+      <div class="st"><div><b>Thời gian làm</b><div class="lab">phút</div></div><div class="step" data-k="work"><button aria-label="Giảm">−</button><input class="num" type="number" inputmode="numeric" min="1" max="180" aria-label="Phút làm"><button aria-label="Tăng">+</button></div></div>
+      <div class="st"><div><b>Thời gian nghỉ</b><div class="lab">phút</div></div><div class="step" data-k="rest"><button aria-label="Giảm">−</button><input class="num" type="number" inputmode="numeric" min="1" max="60" aria-label="Phút nghỉ"><button aria-label="Tăng">+</button></div></div>
+      <div class="st"><div><b>Số pomodoro</b><div class="lab">phiên</div></div><div class="step" data-k="count"><button aria-label="Giảm">−</button><input class="num" type="number" inputmode="numeric" min="1" max="20" aria-label="Số pomodoro"><button aria-label="Tăng">+</button></div></div>
+    </section>
+
+    <section class="card" aria-label="Tiếng đệm">
+      <div class="row"><div><b>Tiếng đệm</b><div class="lab" id="sndState">Không lời, giúp tập trung</div></div><button class="sw" id="sndSw" role="switch" aria-checked="true" aria-label="Bật tắt tiếng đệm"></button></div>
+      <div class="chips" id="chips">
+        <button data-s="rain" aria-pressed="true">Tiếng mưa</button>
+        <button data-s="lofi" aria-pressed="false">Nhạc nhẹ</button>
+        <button data-s="brown" aria-pressed="false">Ồn êm</button>
+      </div>
+      <div class="vol"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3ADBF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><input type="range" id="vol" min="5" max="100" step="5" aria-label="Âm lượng tiếng đệm"><span class="num lab" id="volTxt" style="width:40px;text-align:right">50%</span></div>
+    </section>
+
+    <section class="card" aria-label="Âm báo">
+      <div class="row"><div><b>Nhạc báo chuyển giờ</b><div class="lab">Khi bắt đầu nghỉ và khi hết giờ nghỉ</div></div><button class="sw" id="bellSw" role="switch" aria-checked="true" aria-label="Bật tắt nhạc báo"></button></div>
+      <button class="black" id="testBell" style="margin-top:12px;height:46px;background:var(--field)">Nghe thử nhạc báo</button>
+      <p class="note">Mẹo: dùng “Chế độ tắt màn hình” thay vì khóa máy. Màn hình đen gần như tắt, nhưng app vẫn chạy nên nhạc báo luôn kêu đúng giờ. Nếu khóa máy hẳn, iPhone có thể báo trễ đến lúc bạn mở lại.</p>
+    </section>
+  </div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#000;z-index:20;display:none;cursor:pointer;touch-action:manipulation}
+.ov.on{display:block}
+.ov .m{position:absolute;color:#3A3A3A;text-align:center;transition:top 2s,left 2s;transform:translate(-50%,-50%)}
+.ov .m b{display:block;font:700 44px/1 'Space Grotesk',sans-serif;color:#4A4A4A}
+.ov .m span{font-size:12px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-label="Chế độ tắt màn hình, chạm hai lần để thoát"><div class="m" id="ovm" style="top:50%;left:50%"><b class="num" id="ovT">25:00</b><span id="ovP">Tập trung</span><br><span>Chạm 2 lần để thoát</span></div></div>
+
+<audio id="amb" loop playsinline preload="auto"></audio>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const LS = 'pomodoro-v1';
+const SR = 22050;
+let cfg = { work: 25, rest: 5, count: 4, snd: true, sound: 'rain', vol: 50, bell: true };
+let st = { phase: 'idle', idx: 1, endAt: 0, left: 0, running: false };
+try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) { Object.assign(cfg, s.cfg || {}); if (s.st) st = s.st; } } catch (e) {}
+const persist = () => { try { localStorage.setItem(LS, JSON.stringify({ cfg, st })); } catch (e) {} };
+const dur = (p) => (p === 'rest' ? cfg.rest : cfg.work) * 60000;
+
+/* ---------- sound synthesis (all generated, no files) ---------- */
+function wavUrl(x) {
+  const b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) { const s = Math.max(-1, Math.min(1, x[i])); v.setInt16(44 + i * 2, s * 32767, true); }
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function loopify(x, n, F) { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = x[i]; for (let i = 0; i < F; i++) { const a = i / F; o[i] = x[i] * a + x[n + i] * (1 - a); } return o; }
+function norm(x, peak) { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); const k = m ? peak / m : 0; for (let i = 0; i < x.length; i++) x[i] *= k; return x; }
+
+function genAmbient(type) {
+  const L = type === 'lofi' ? 32 : 24, n = L * SR, F = SR, N = n + F, x = new Float32Array(N);
+  if (type === 'brown') {
+    let b = 0; for (let i = 0; i < N; i++) { b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02; x[i] = b * 3.5; }
+  } else if (type === 'rain') {
+    let b0 = 0, b1 = 0, b2 = 0, lp = 0;
+    for (let i = 0; i < N; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; const p = (b0 + b1 + b2 + w * 0.1848) * 0.12; lp += (p - lp) * 0.35; x[i] = lp; }
+    const drops = L * 26;
+    for (let d = 0; d < drops; d++) { const s = Math.floor(Math.random() * (N - 2000)), f = 1800 + Math.random() * 2600, a = 0.04 + Math.random() * 0.08, len = 600 + Math.random() * 900; for (let j = 0; j < len; j++) x[s + j] += Math.sin(2 * Math.PI * f * j / SR) * a * Math.exp(-j / (len / 5)); }
+  } else {
+    const ch = [[174.6, 220, 261.6, 329.6], [164.8, 196, 246.9, 293.7], [146.8, 174.6, 220, 261.6], [130.8, 164.8, 196, 246.9]];
+    const seg = L / 4;
+    for (let i = 0; i < N; i++) {
+      const t = i / SR; let s = 0;
+      for (let c = 0; c < 4; c++) {
+        let dt = ((t - (c + 0.5) * seg) % L + L * 1.5) % L - L / 2;
+        if (Math.abs(dt) > seg * 0.65) continue;
+        const e = Math.cos((dt / (seg * 0.65)) * Math.PI / 2) ** 2;
+        for (const f of ch[c]) s += e * (Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(4 * Math.PI * f * t + 0.3));
+      }
+      x[i] = s * (0.85 + 0.15 * Math.sin(2 * Math.PI * 0.2 * t)) + (Math.random() * 2 - 1) * 0.12;
+    }
+    let lp = 0; for (let i = 0; i < N; i++) { lp += (x[i] - lp) * 0.18; x[i] = lp; }
+  }
+  return norm(loopify(x, n, F), 0.9);
+}
+
+function genBell(notes, total) {
+  const x = new Float32Array(Math.floor(total * SR));
+  for (const [f, t0, d] of notes) {
+    const s0 = Math.floor(t0 * SR), len = Math.floor(d * SR);
+    for (let j = 0; j < len && s0 + j < x.length; j++) {
+      const t = j / SR, a = Math.min(1, j / 120) * Math.exp(-t * 3.2);
+      x[s0 + j] += a * (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * 2 * f * t) * Math.exp(-t * 3) + 0.12 * Math.sin(2 * Math.PI * 3.01 * f * t) * Math.exp(-t * 5));
+    }
+  }
+  return norm(x, 0.55);
+}
+const mel = (fs, step, d) => fs.map((f, i) => [f, i * step, d]);
+const twice = (m, gap) => m.concat(m.map(([f, t, d]) => [f, t + gap, d]));
+const bells = {
+  rest: wavUrl(genBell(twice(mel([1046.5, 784, 659.3, 523.3], 0.28, 1.6), 1.9), 4.2)),
+  work: wavUrl(genBell(twice(mel([523.3, 659.3, 784, 1046.5], 0.28, 1.6), 1.9), 4.2)),
+  done: wavUrl(genBell(mel([523.3, 659.3, 784, 1046.5, 784, 1046.5, 1318.5], 0.3, 2), 4.4))
+};
+const bellEl = new Audio(); bellEl.preload = 'auto'; bellEl.setAttribute('playsinline', '');
+function ring(kind) {
+  if (!cfg.bell) return;
+  try { bellEl.src = bells[kind]; bellEl.currentTime = 0; bellEl.play().catch(() => {}); } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {}
+}
+
+const amb = $('amb'); const ambCache = {};
+let unlocked = false;
+function ambUrl() {
+  const key = cfg.sound + ':' + cfg.vol;
+  if (!ambCache[key]) {
+    if (!ambCache[cfg.sound]) ambCache[cfg.sound] = genAmbient(cfg.sound);
+    const base = ambCache[cfg.sound], k = (cfg.vol / 100) ** 1.5, y = new Float32Array(base.length);
+    for (let i = 0; i < y.length; i++) y[i] = base[i] * k;
+    for (const kk in ambCache) if (kk.startsWith(cfg.sound + ':')) { URL.revokeObjectURL(ambCache[kk]); delete ambCache[kk]; }
+    ambCache[key] = wavUrl(y);
+  }
+  return ambCache[key];
+}
+function syncAmbient() {
+  const want = cfg.snd && st.running && st.phase !== 'done';
+  if (!want) { amb.pause(); return; }
+  const u = ambUrl();
+  if (amb.src !== u) { amb.src = u; }
+  amb.play().catch(() => {});
+}
+function unlock() {
+  if (unlocked) return; unlocked = true;
+  bellEl.src = bells.work; bellEl.muted = true;
+  bellEl.play().then(() => { bellEl.pause(); bellEl.muted = false; bellEl.currentTime = 0; }).catch(() => { bellEl.muted = false; });
+}
+
+/* ---------- wake lock + media session ---------- */
+let wl = null;
+async function wake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
+    if (!on && wl) { await wl.release(); wl = null; }
+  } catch (e) { wl = null; }
+}
+
+/* ---------- timer ---------- */
+const label = () => st.phase === 'rest' ? 'Giải lao' : st.phase === 'done' ? 'Hoàn thành' : 'Tập trung';
+function remaining() { return st.running ? Math.max(0, st.endAt - Date.now()) : (st.phase === 'idle' ? dur('work') : st.left); }
+const mmss = (ms) => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+function advance(now) {
+  let kind = null;
+  while (st.running && now >= st.endAt) {
+    if (st.phase === 'work') {
+      if (st.idx >= cfg.count) { st.phase = 'done'; st.running = false; st.left = 0; kind = 'done'; break; }
+      st.phase = 'rest'; st.endAt += dur('rest'); kind = 'rest';
+    } else { st.idx++; st.phase = 'work'; st.endAt += dur('work'); kind = 'work'; }
+  }
+  if (kind) { ring(kind); persist(); syncAmbient(); if (kind === 'done') wake(false); }
+}
+
+function start() {
+  unlock();
+  if (st.phase === 'done' || st.phase === 'idle') { st = { phase: 'work', idx: 1, endAt: Date.now() + dur('work'), left: 0, running: true }; }
+  else { st.endAt = Date.now() + st.left; st.running = true; }
+  persist(); syncAmbient(); wake(true); render();
+}
+function pause() { st.left = remaining(); st.running = false; persist(); syncAmbient(); wake(false); render(); }
+function reset() { st = { phase: 'idle', idx: 1, endAt: 0, left: 0, running: false }; persist(); syncAmbient(); wake(false); render(); }
+function skip() {
+  if (st.phase === 'idle' || st.phase === 'done') return;
+  unlock();
+  const was = st.running; if (!was) { st.running = true; }
+  st.endAt = Date.now(); advance(Date.now());
+  if (!was && st.running) { st.left = remaining(); st.running = false; }
+  persist(); syncAmbient(); render();
+}
+
+const ARC = 339.3;
+function render() {
+  const r = remaining(), total = st.phase === 'rest' ? dur('rest') : dur('work');
+  document.body.classList.toggle('rest', st.phase === 'rest');
+  $('phase').textContent = label();
+  $('time').textContent = st.phase === 'done' ? 'Xong!' : mmss(r);
+  $('time').style.fontSize = st.phase === 'done' ? '48px' : '';
+  $('sub').textContent = st.phase === 'done' ? 'Đã xong ' + cfg.count + ' pomodoro' : 'Pomodoro ' + Math.min(st.idx, cfg.count) + ' / ' + cfg.count;
+  $('arc').setAttribute('stroke-dashoffset', st.phase === 'done' ? 0 : ARC * (1 - r / total));
+  let d = ''; for (let i = 1; i <= cfg.count; i++) d += '<i class="' + (i < st.idx || st.phase === 'done' ? 'd' : i === st.idx && st.phase !== 'idle' ? 'c' : '') + '"></i>';
+  $('dots').innerHTML = d;
+  $('play').setAttribute('aria-label', st.running ? 'Tạm dừng' : 'Bắt đầu');
+  $('pIcon').innerHTML = st.running ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+  $('ovT').textContent = st.phase === 'done' ? 'Xong' : mmss(r);
+  $('ovP').textContent = label() + (st.running ? '' : ' · đang dừng');
+  document.title = (st.phase === 'idle' ? '' : mmss(r) + ' · ') + label();
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: label() + ' ' + mmss(r), artist: 'Pomodoro ' + st.idx + '/' + cfg.count }); } catch (e) {} }
+}
+
+function tick() { advance(Date.now()); render(); }
+setInterval(tick, 250);
+document.addEventListener('visibilitychange', () => { tick(); if (document.visibilityState === 'visible' && st.running) wake(true); });
+
+/* ---------- settings UI ---------- */
+const lim = { work: [1, 180], rest: [1, 60], count: [1, 20] };
+function setVal(k, v) {
+  v = Math.round(v); if (!isFinite(v)) v = cfg[k]; v = Math.max(lim[k][0], Math.min(lim[k][1], v));
+  cfg[k] = v; persist(); fillSettings();
+  if (k === 'count' && st.idx > v && st.phase !== 'idle') st.idx = v;
+  render();
+}
+function fillSettings() { document.querySelectorAll('.step').forEach((s) => { s.querySelector('input').value = cfg[s.dataset.k]; }); }
+document.querySelectorAll('.step').forEach((s) => {
+  const k = s.dataset.k, [m, p] = s.querySelectorAll('button'), inp = s.querySelector('input');
+  m.addEventListener('click', () => setVal(k, cfg[k] - 1));
+  p.addEventListener('click', () => setVal(k, cfg[k] + 1));
+  inp.addEventListener('change', () => setVal(k, parseFloat(inp.value)));
+});
+$('setBtn').addEventListener('click', () => { const o = $('set').classList.toggle('open'); $('setBtn').setAttribute('aria-expanded', o); });
+
+function fillSound() {
+  $('sndSw').setAttribute('aria-checked', cfg.snd);
+  $('bellSw').setAttribute('aria-checked', cfg.bell);
+  $('sndState').textContent = cfg.snd ? 'Đang bật, chỉ phát khi đồng hồ chạy' : 'Đang tắt';
+  document.querySelectorAll('#chips button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === cfg.sound));
+  $('vol').value = cfg.vol; $('volTxt').textContent = cfg.vol + '%';
+}
+$('sndSw').addEventListener('click', () => { unlock(); cfg.snd = !cfg.snd; persist(); fillSound(); syncAmbient(); });
+$('bellSw').addEventListener('click', () => { cfg.bell = !cfg.bell; persist(); fillSound(); });
+document.querySelectorAll('#chips button').forEach((b) => b.addEventListener('click', () => {
+  unlock(); cfg.sound = b.dataset.s; persist(); fillSound();
+  $('sndState').textContent = 'Đang tạo âm thanh…';
+  setTimeout(() => { syncAmbient(); fillSound(); if (!st.running && cfg.snd) { amb.src = ambUrl(); amb.play().catch(() => {}); setTimeout(() => { if (!st.running) amb.pause(); }, 4000); } }, 30);
+}));
+$('vol').addEventListener('input', () => { $('volTxt').textContent = $('vol').value + '%'; amb.volume = Math.min(1, $('vol').value / Math.max(5, cfg.vol)); });
+$('vol').addEventListener('change', () => { cfg.vol = +$('vol').value; persist(); amb.volume = 1; const wasPlaying = !amb.paused; const t = amb.currentTime; amb.src = ambUrl(); if (wasPlaying) { amb.currentTime = t; amb.play().catch(() => {}); } fillSound(); });
+$('testBell').addEventListener('click', () => { unlock(); const b = cfg.bell; cfg.bell = true; ring('rest'); cfg.bell = b; });
+
+/* ---------- controls ---------- */
+$('play').addEventListener('click', () => (st.running ? pause() : start()));
+$('reset').addEventListener('click', reset);
+$('skip').addEventListener('click', skip);
+
+let lastTap = 0, moveT = null;
+function ovMove() { $('ovm').style.top = (25 + Math.random() * 50) + '%'; $('ovm').style.left = (25 + Math.random() * 50) + '%'; }
+$('blackBtn').addEventListener('click', () => {
+  unlock(); $('ov').classList.add('on'); wake(true);
+  if (!st.running && st.phase !== 'done') start();
+  ovMove(); moveT = setInterval(ovMove, 60000);
+  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+});
+$('ov').addEventListener('click', () => {
+  const now = Date.now();
+  if (now - lastTap < 450) {
+    $('ov').classList.remove('on'); clearInterval(moveT);
+    if (!st.running) wake(false);
+    try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
+    lastTap = 0;
+  } else lastTap = now;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === ' ') { e.preventDefault(); st.running ? pause() : start(); }
+  if (e.key === 'Escape') $('ov').classList.remove('on');
+});
+
+fillSettings(); fillSound(); tick();
+setTimeout(() => { try { ambUrl(); } catch (e) {} }, 400);
+if (st.running) { tick(); }
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
